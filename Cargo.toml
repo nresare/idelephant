@@ -17,7 +17,7 @@ authzoo-server = { version = "0.1.0", features = ["telemetry"] }
 idelephant_common = {path = "common"}
 anyhow = { workspace = true }
 axum = "0.8"
-axum-server = { version = "0.8", features = ["tls-rustls-no-provider"] }
+axum-server = { version = "0.9", features = ["tls-rustls-no-provider"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 rust-embed = "8.11"
 tokio = { version = "1.51", features = ["signal"] }
@@ -30,8 +30,8 @@ tracing-subscriber = {  workspace = true }
 rand = { workspace = true }
 base64 = { workspace = true }
 sha2 = { workspace = true }
-tower-sessions-surrealdb-store = { version = "0.10" }
-surrealdb = { version = "3", default-features = false, features = ["protocol-ws"] }
+tower-sessions-surrealdb-store = { version = "0.11" }
+surrealdb = { version = "4", default-features = false, features = ["protocol-ws"] }
 tower-sessions = "0.15"
 time = "0.3.46"
 humantime = "2.4"
@@ -63,11 +63,11 @@ clap = { version = "4.6", features = ["derive"] }
 reqwest = "0.13"
 rand = "0.10"
 p256 = { version = "0.14", features = ["getrandom"] }
-ssh-key = "0.6.7"
+ssh-key = "0.7"
 zqlu = "0.3"
 
 
 [dev-dependencies]
-jsonwebtoken = { version = "11", features = ["rust_crypto"] }
-surrealdb = { version = "3", default-features = false, features = ["kv-mem"] }
+jsonwebtoken = { version = "12", features = ["rust_crypto"] }
+surrealdb = { version = "4", default-features = false, features = ["kv-mem"] }
 tower = { version = "0.5", features = ["util"] }
