@@ -3,6 +3,7 @@ extern crate core;
 mod attestation;
 mod client_data;
 mod json;
+mod key;
 mod registration;
 
 pub use self::attestation::AttestationObject;
@@ -15,10 +16,7 @@ use crate::json::ValueWrapper;
 use anyhow::{anyhow, Context};
 use base64::engine::general_purpose::{STANDARD_NO_PAD, URL_SAFE_NO_PAD};
 use base64::Engine;
-use p256::ecdsa::signature::Verifier;
-use p256::ecdsa::{Signature, VerifyingKey};
 use serde_json::{json, Value};
-use spki::SubjectPublicKeyInfoRef;
 use thiserror::Error;
 
 #[derive(Error, Debug)]
@@ -40,7 +38,12 @@ impl PublicKeyCredentialAuthenticate {
         PublicKeyCredentialAuthenticate { id, response }
     }
 
-    pub fn verify(&self, public_key: &[u8], challenge: &[u8]) -> Result<(), anyhow::Error> {
+    pub fn verify(
+        &self,
+        algorithm: i32,
+        public_key: &[u8],
+        challenge: &[u8],
+    ) -> Result<(), anyhow::Error> {
         let mut to_verify = self.response.authenticator_data.clone();
         to_verify.extend_from_slice(self.response.client_data.get_hash());
 
@@ -48,18 +51,8 @@ impl PublicKeyCredentialAuthenticate {
             return Err(anyhow!("challenge mismatch"));
         }
 
-        let key = SubjectPublicKeyInfoRef::try_from(public_key)
-            .context("Could not parse public key data as SPKI")?;
-        let verifying_key =
-            VerifyingKey::from_sec1_bytes(key.subject_public_key.as_bytes().unwrap())
-                .context("Could not parse verifying key")?;
-        let signature = Signature::from_der(self.response.signature.as_slice())
-            .context("could not parse signature")?;
-
-        verifying_key
-            .verify(to_verify.as_slice(), &signature)
-            .context("Signature verification failed")?;
-        Ok(())
+        key::verify(algorithm, public_key, &to_verify, &self.response.signature)
+            .context("Signature verification failed")
     }
 
     pub fn from_json(value: &Value) -> Result<Self, anyhow::Error> {
@@ -157,6 +150,7 @@ mod tests {
         );
         let response = credential.response();
         assert_eq!(response.public_key_algorithm, -7);
+        assert_eq!(response.public_key.as_ref(), get_key_bytes());
 
         let client_data = response.client_data();
         assert_eq!(client_data.request_type, "webauthn.create");
@@ -208,6 +202,7 @@ mod tests {
 
         let kb = get_key_bytes();
         credential.verify(
+            -7,
             &kb,
             b"D\x98\xb7\xb1\xd0F\xab\x10/\xc0Z2\xc5\x98\xed\xb6\x0bt",
         )?;

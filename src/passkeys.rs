@@ -174,7 +174,7 @@ async fn finish(
     rs.validate(&credential, &pending.challenge).map_err(|_| {
         IdentityError::BadRequest("Passkey verification failed. Start again.".into())
     })?;
-    if credential.id().is_empty() || credential.response().public_key_algorithm != -7 {
+    if credential.id().is_empty() {
         return Err(IdentityError::BadRequest("Unsupported passkey.".into()));
     }
     let mut key = Credential::new(
@@ -359,7 +359,15 @@ mod tests {
         RegisterPublicKeyCredential::new(
             id,
             AuthenticatorAttestationResponse::new(
-                Box::from(&b"public key"[..]),
+                {
+                    use p256::pkcs8::EncodePublicKey;
+                    let key = p256::ecdsa::SigningKey::from_slice(&[1; 32]).unwrap();
+                    key.verifying_key()
+                        .to_public_key_der()
+                        .unwrap()
+                        .as_bytes()
+                        .into()
+                },
                 -7,
                 AttestationObject::new_none(AuthenticatorData::new("localhost", true, false, 0)),
                 ClientData::new(

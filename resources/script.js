@@ -89,13 +89,12 @@ function register_response_as_json(publicKeyCredential) {
         id,
         rawId: bytesToBase64(rawId),
         response: {
+            // The server reads the COSE key from attestationObject. Browsers
+            // may not be able to export newer algorithms via getPublicKey().
             attestationObject: bytesToBase64(response.attestationObject),
             // even though this value is json data presumably in text format, is ByteArray so base64 encode
             // it as well.
             clientDataJSON: bytesToBase64(response.clientDataJSON),
-            publicKeyAlgorithm: response.getPublicKeyAlgorithm(),
-            publicKey: bytesToBase64(response.getPublicKey()),
-            authenticatorData: bytesToBase64(response.getAuthenticatorData()),
         },
         type,
         clientExtensionResults: publicKeyCredential.clientExtensionResults,
@@ -132,7 +131,12 @@ function make_register_options(challenge, user_id, email) {
         },
         attestation: "none",
         authenticatorSelection: {residentKey: "required", userVerification: "preferred"},
-        pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+        pubKeyCredParams: [
+            { type: "public-key", alg: -50 }, // ML-DSA-87
+            { type: "public-key", alg: -49 }, // ML-DSA-65
+            { type: "public-key", alg: -35 }, // ES384
+            { type: "public-key", alg: -7 },  // ES256
+        ],
     }
 
 }
