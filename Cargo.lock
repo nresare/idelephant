@@ -5794,9 +5794,9 @@ checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 
 [[package]]
 name = "surrealdb"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8deb46fa245a0109dfffffa0d25c137b2493069ad92a39f038cfe5703337545d"
+checksum = "5e3530a9f0a25d74e0891179821d67a4ed9c782437b390eff6c9e1cc429c80c8"
 dependencies = [
  "anyhow",
  "async-channel",
@@ -5839,9 +5839,9 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-catalog"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aae81080ef86e6fabd699d580975111d4d9252f98920296b49f4a20ba5fc7c75"
+checksum = "725a326e2b780451860bc781b87c10d8d44731dd7355b49db7cb687d73bab11a"
 dependencies = [
  "ahash",
  "anyhow",
@@ -5865,18 +5865,18 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-cbor"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d093fe782a91a964b482873ef27f2505150c9b4f7544690e8bc7ce1f83930e55"
+checksum = "4e305f654ad4b9d2f38a457d731b2a826daf8000fffdd451a60c10a40088c29f"
 dependencies = [
  "half",
 ]
 
 [[package]]
 name = "surrealdb-cnf"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "af0593d0a8f32ed2fd80b63a46005caf72b69371a314e47166eaa69f58b7ea88"
+checksum = "7c4ec632a1b6d7e3096a172b37d7b82ddd6596c64fac1c446ea76784edf3aa0c"
 dependencies = [
  "num-traits",
  "path-clean",
@@ -5887,9 +5887,9 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-collections"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "51090c60a7a5dbb10a97679c6660911fca818f34066c8b2c5225478738516aab"
+checksum = "879864840a171ca238cb094f87035006d7d09bb38f8b5f59294506115f3adc29"
 dependencies = [
  "revision",
  "serde",
@@ -5898,9 +5898,9 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-common"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c84c5cf5bb70a31ad3e65fb8ea91291f7e8824d996683bb59922063871153e62"
+checksum = "8247e09c580a61b124b5e6f0e0c635ffd804efe4c2edda1d8d3154ff3155be6a"
 dependencies = [
  "chrono",
  "futures",
@@ -5919,9 +5919,9 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-core"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0f6b8a299061b4db6c3de9d4df453cc65762315b0f4f1af5ce7bb818ede7dc59"
+checksum = "a37fb29d194aa0abb3d16f6863f5079affa7c7b79e8f9bc2c25757a51b055b6e"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -5997,9 +5997,9 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-datastore"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "96906937c139fa14da09d51a6b4a92b330c3eb0820efec908943b8f8453dee0f"
+checksum = "7dc83b1caf741085614b972880e9bd6c70896042db6bfe7c1a2383156842da63"
 dependencies = [
  "anyhow",
  "blake3",
@@ -6056,9 +6056,9 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-engine-api"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bd0160a5da6b08cc2cc3e809f412e452a48e4812a24d67ad592881bcfd661244"
+checksum = "10677fa731fb27bac4c235305c2ed4f5a3bb5d578b8f0e1546447b0b45a45b4a"
 dependencies = [
  "async-channel",
  "surrealdb-rpc",
@@ -6069,9 +6069,9 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-engine-local"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "47907438f493e5969b662469a5b5408743dc1be04417cd7754cc63c3c7648a15"
+checksum = "034336c384769a4b83a63d16a308cdba6389d66ae41bd3213a48af678397d0b6"
 dependencies = [
  "anyhow",
  "async-channel",
@@ -6093,9 +6093,9 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-expr"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f76cd0f7a630419d77453081570955d9b6fb9195a1d37fb2ab28e5c15bd8755b"
+checksum = "5a34b0094e2e24fbc492e8a2d7a6a8e90f1c8fdacb836d13dea69c4dc3f5734c"
 dependencies = [
  "anyhow",
  "bytes",
@@ -6135,9 +6135,9 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-iam"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2a5c1e7c1723ec84b4f46e20eec405b56327ef1319805fbf5474eb3be85f3810"
+checksum = "0efbeb424a60b3f611a19083987871dab2cf9c708b4ff0db8958c43c28a0d8d6"
 dependencies = [
  "anyhow",
  "argon2",
@@ -6156,9 +6156,9 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-idx"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "32807475a3593003792a091c2ade0c31b65dbc07f4c00a65e84a83746c07b35b"
+checksum = "73e4f799099cf4b26548428f1ec0246f711dd6c805db84a80bcaa4b0fffecb20"
 dependencies = [
  "ahash",
  "anyhow",
@@ -6199,9 +6199,9 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-keyspace-macro"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dd328e4ad1862c7a14e43dc1d91345cc700fc90510e9dd6e9802b157d61c6aca"
+checksum = "217eb7d8ac3343e9d5f5264bf376633fdd6be259e0eb3f495ba62c97bd3b5c3b"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -6210,9 +6210,9 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-kvs"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "48f73aaead204ed58ce0da38a5e92df5e751147a307ce67c5e556277bd7042f4"
+checksum = "0958e590c2e4485db3dfdee99ab7795770ca6c803b648aa7237d4e40bd93c711"
 dependencies = [
  "affinitypool",
  "anyhow",
@@ -6231,9 +6231,9 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-kvs-any"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "765e72b70ab0426ade8aae700ace170c68f527701b7806ca4cd5e372573ec60e"
+checksum = "ef882644cd285ac5d2cf5d7b69c7a40b1d54bb57bd01508e6c29e6c8849197ef"
 dependencies = [
  "surrealdb-cnf",
  "surrealdb-kvs",
@@ -6244,9 +6244,9 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-kvs-mem"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d3e67ac570491853d59ae8bb5c18123245041b23985ef53c7fd1f18f21ceb7e6"
+checksum = "a2a40b49b3a5bcedac7f0093efb13190c934b3beb240a4a0550e8152adeb875f"
 dependencies = [
  "affinitypool",
  "surrealdb-cnf",
@@ -6258,9 +6258,9 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-observe"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9528560dbcdf7467d0f68b686f9d04fe4086596f65aeba6467f484003fe84502"
+checksum = "34f54341c6ae64616513714ee7dcd79fa41fe5204181aea7634b2cc4a1f4a60a"
 dependencies = [
  "surrealdb-iam",
  "surrealdb-rpc",
@@ -6270,9 +6270,9 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-parse-common"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "773f50230f5fe3dfa49a96aa86ef7991cb1e2b1d78d2cdf69d1d6a79b923e05e"
+checksum = "89adb7a33f0543583727d96062c1dcb2f4e29309a9899feb5e519ec239949cb8"
 dependencies = [
  "chrono",
  "logos",
@@ -6282,9 +6282,9 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-parser-next"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0b00bf539247ac9e030ae44bfffa6fe82d029d3730cf452481732e9f82fbefe1"
+checksum = "d1cb356cb841918e2c88a15554a624400b4103aa84298ab57f92ac0c75d04ac1"
 dependencies = [
  "half",
 ]
@@ -6310,9 +6310,9 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-rpc"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a2fa5d57e18e5b67158a72d17749c4e7bd7b9f885ee79e8b3b1236c56e72ad23"
+checksum = "9b80fd793035eb8c2e18b6b8319191c96773317b173cfd9a64a725e6cda095f9"
 dependencies = [
  "anyhow",
  "bytes",
@@ -6334,9 +6334,9 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-runtime"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f2480530665f230c237335d054b8f75494b72581bb508d0f8f982950f281d324"
+checksum = "d21d7e11f4bf4bd3ee1e8b68b0e87d0b3e6b8a017b135a960f13c05c76a31ff4"
 dependencies = [
  "addr",
  "ammonia",
@@ -6373,9 +6373,9 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-stored-derive"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4097dc3695e2d55c91d6883bbec30ea6619d1505c5ade4cf07a4f4d60b8e636c"
+checksum = "445f67106a5be0dd2d0be05c4eb3bdf47352d12af0aafc385a64caaca0ed0c08"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -6384,9 +6384,9 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-strand"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "07099432422cc610b86277c67faea7c295d59294dd7a9df30c3b7704f04c6bac"
+checksum = "08975a5685338648c7708fbaea634338d4f9b89c63dafa7091ab378987ae04d1"
 dependencies = [
  "revision",
  "serde",
@@ -6395,9 +6395,9 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-types"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b4b19361b36b9506c0e1ace4416ed3819e2d99c88c2043c44b43bde46abe69db"
+checksum = "88a7f910b98b2004f3f5db34fc289410698f3cdbcf95f89aa42df2cd52d01c10"
 dependencies = [
  "anyhow",
  "async-channel",
@@ -6435,9 +6435,9 @@ dependencies = [
 
 [[package]]
 name = "surrealdb-types-derive"
-version = "4.1.0"
+version = "4.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "edf43745f8a4dc47c81234e9d6e737ccb181be6b8927a90276140f121b51271a"
+checksum = "4bed5b7918aa5ecca01a77852fcce386881d6ad50208bc5305a3b87c60c4d1af"
 dependencies = [
  "heck",
  "proc-macro2",
