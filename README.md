@@ -6,6 +6,13 @@ this project is an example implementation of the _Relying Party_ part of the
 [W3C Web Authentication](https://www.w3.org/TR/webauthn-2/) (webauthn) standard, 
 but I have a plan and I think that the other pieces will come.
 
+## Passkey algorithms
+
+For both initial registration and additional passkeys, idElephant requests
+ML-DSA-87, ML-DSA-65, ES384, then ES256 in order of preference. The browser
+and passkey provider determine which algorithm is used. Signing in uses the
+algorithm stored with each credential, so existing ES256 passkeys keep working.
+
 ## Workspace
 
 idElephant uses the `authzoo-oauth` and `authzoo-server` crates from

@@ -72,9 +72,7 @@ pub struct AuthenticatorData {
     pub user_present: bool,
     pub user_verified: bool,
     pub sign_count: u32,
-    // todo: deal with the COSE encoded keys. For now we are relying on the SubjectPublicKeyInfo
-    // formatted public key as described in https://www.w3.org/TR/webauthn-2/#sctn-public-key-easy
-    // attested_credential_data: Option<Vec<u8>>,
+    pub(crate) attested_data: Option<Vec<u8>>,
 }
 
 impl AuthenticatorData {
@@ -89,6 +87,7 @@ impl AuthenticatorData {
             user_present,
             user_verified,
             sign_count,
+            attested_data: None,
         }
     }
 
@@ -103,10 +102,14 @@ impl AuthenticatorData {
         if self.user_verified {
             flags |= 1 << 2;
         }
-        // todo: for now we always have the Attested Credential Data present, and never the extensions
-        flags |= 1 << 6;
+        if self.attested_data.is_some() {
+            flags |= 1 << 6;
+        }
         result.push(flags);
         result.extend(self.sign_count.to_be_bytes());
+        if let Some(data) = &self.attested_data {
+            result.extend_from_slice(data);
+        }
         Box::from(result)
     }
 }
@@ -152,6 +155,7 @@ impl TryFrom<&[u8]> for AuthenticatorData {
             user_present,
             user_verified,
             sign_count,
+            attested_data: (flags & 0x40 != 0).then(|| bytes[37..].to_vec()),
         })
     }
 }

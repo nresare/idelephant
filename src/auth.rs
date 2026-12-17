@@ -1,6 +1,6 @@
 use crate::error::IdentityError;
 use crate::persistence::IdentityState::Active;
-use crate::persistence::{Identity, PersistenceService};
+use crate::persistence::{Credential, Identity, PersistenceService};
 use crate::util::make_token;
 use crate::AppState;
 use anyhow::{anyhow, Context};
@@ -135,13 +135,15 @@ async fn auth_finish(
 
     let key = find_key(&identity, &credential.id, user_handle)?;
 
-    credential.verify(key, &challenge).map_err(|error| {
-        warn!(
-            "Authentication failed for user '{}': signature verification failed: {:#}",
-            user_handle, error
-        );
-        IdentityError::Unauthorized("Authentication failed".to_string())
-    })?;
+    credential
+        .verify(key.public_key_algorithm, &key.public_key, &challenge)
+        .map_err(|error| {
+            warn!(
+                "Authentication failed for user '{}': signature verification failed: {:#}",
+                user_handle, error
+            );
+            IdentityError::Unauthorized("Authentication failed".to_string())
+        })?;
     establish_login(&session, &identity).await?;
     Ok("OK".to_string())
 }
@@ -150,13 +152,13 @@ fn find_key<'a>(
     identity: &'a Identity,
     credential_id: &[u8],
     user_handle: &str,
-) -> Result<&'a [u8], IdentityError> {
+) -> Result<&'a Credential, IdentityError> {
     let Active { credentials } = &identity.state else {
         return Err(anyhow!("Identity is not in state active").into());
     };
     for credential in credentials {
         if credential.id.as_ref() == credential_id {
-            return Ok(&credential.public_key);
+            return Ok(credential);
         }
     }
     warn!(
@@ -379,7 +381,7 @@ mod tests {
     fn find_key_returns_matching_public_key() {
         let identity = active_identity();
         let result = find_key(&identity, b"registered-credential", "identity:alice").unwrap();
-        assert_eq!(result, b"public-key");
+        assert_eq!(result.public_key.as_ref(), b"public-key");
     }
 
     #[test]

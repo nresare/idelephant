@@ -1,12 +1,13 @@
 use crate::attestation::AttestationObject;
 use crate::client_data::ClientData;
 use crate::json::ValueWrapper;
-use anyhow::anyhow;
+use anyhow::{anyhow, ensure};
 use base64::engine::general_purpose::{STANDARD_NO_PAD, URL_SAFE_NO_PAD};
 use base64::Engine;
 use p256::ecdsa::signature::digest::Digest;
 use serde_json::{json, Value};
 use sha2::Sha256;
+use spki::DecodePublicKey;
 
 pub struct RegisterPublicKeyCredential {
     id: Vec<u8>,
@@ -143,15 +144,15 @@ impl TryFrom<&Value> for RegisterPublicKeyCredential {
     type Error = anyhow::Error;
 
     fn try_from(value: &Value) -> Result<Self, Self::Error> {
-        Ok(RegisterPublicKeyCredential {
-            id: crate::get_id(value)?,
-            response: make_register_response(&value["response"])?,
-        })
+        let id = crate::get_id(value)?;
+        let response = make_register_response(&value["response"], &id)?;
+        Ok(RegisterPublicKeyCredential { id, response })
     }
 }
 
 fn make_register_response(
     value: &Value,
+    id: &[u8],
 ) -> Result<AuthenticatorAttestationResponse, anyhow::Error> {
     let vw = ValueWrapper::new(value, "credential.response");
 
@@ -159,15 +160,27 @@ fn make_register_response(
 
     let attestation = STANDARD_NO_PAD.decode(vw.str("attestationObject")?)?;
 
+    let attestation = AttestationObject::from_cbor(&attestation)?;
+    let (public_key_algorithm, public_key) = match &attestation.auth_data.attested_data {
+        Some(data) if !data.is_empty() => crate::key::registered_key(data, id)?,
+        // The native idElephant client sends an ES256 SPKI without a COSE key.
+        // Older versions also set the AT flag on the bare 37-byte header.
+        _ => {
+            let algorithm = vw.num("publicKeyAlgorithm")?;
+            ensure!(
+                algorithm == crate::key::ES256 && !id.is_empty(),
+                "Invalid native credential"
+            );
+            let key = STANDARD_NO_PAD.decode(vw.str("publicKey")?)?;
+            p256::PublicKey::from_public_key_der(&key)?;
+            (algorithm, key.into_boxed_slice())
+        }
+    };
     Ok(AuthenticatorAttestationResponse {
-        public_key: STANDARD_NO_PAD
-            .decode(vw.str("publicKey")?)?
-            .into_boxed_slice(),
-        public_key_algorithm: vw.num("publicKeyAlgorithm")?,
-        // TODO: uncomment this when we add the attestation validation stuff
-        attestation: AttestationObject::from_cbor(attestation.as_slice())?,
+        public_key,
+        public_key_algorithm,
+        attestation,
         client_data: ClientData::try_from(client_json.as_ref())?,
-        //authenticator_data: STANDARD_NO_PAD.decode(vw.str("authenticatorData")?)?,
     })
 }
 
