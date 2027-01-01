@@ -2690,6 +2690,7 @@ dependencies = [
  "lettre",
  "mime_guess",
  "p256 0.14.0",
+ "p384 0.14.0",
  "rand 0.10.5",
  "reqwest",
  "rust-embed",

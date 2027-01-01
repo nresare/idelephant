@@ -2244,7 +2244,7 @@ mod tests {
         let key = jsonwebtoken::DecodingKey::from_jwk(
             jwks.find(header.kid.as_deref().unwrap()).unwrap(),
         )?;
-        let mut validation = jsonwebtoken::Validation::new(jsonwebtoken::Algorithm::ES256);
+        let mut validation = jsonwebtoken::Validation::new(jsonwebtoken::Algorithm::ES384);
         validation.set_issuer(&[issuer]);
         validation.set_audience(&[resource]);
         let claims = jsonwebtoken::decode::<Value>(&tokens.access_token, &key, &validation)?.claims;

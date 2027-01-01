@@ -1,13 +1,13 @@
 use crate::error::IdentityError;
 use crate::persistence::{JwkKey, PersistenceService};
-use crate::AppState;
-use anyhow::Context;
-pub use authzoo_oauth::discovery::OpenidConfiguration;
-pub use authzoo_oauth::token::JwksResponse;
-use authzoo_oauth::token::{
+pub use crate::token::JwksResponse;
+use crate::token::{
     AccessTokenRequest, IdTokenRequest, Principal, SigningKey as TokenSigningKey, TokenIssuer,
     TOKEN_TTL_HOURS,
 };
+use crate::AppState;
+use anyhow::Context;
+pub use authzoo_oauth::discovery::OpenidConfiguration;
 use axum::extract::FromRef;
 use chrono::{DateTime, Datelike, Duration, TimeZone, Timelike, Utc};
 use p256::ecdsa::SigningKey;
@@ -20,6 +20,7 @@ const ROTATION_HOURS: i64 = 8;
 #[derive(Clone)]
 pub struct OidcService {
     tokens: TokenIssuer,
+    algorithm: crate::config::TokenSigningAlgorithm,
     persistence: PersistenceService,
     pub clients: crate::client_metadata::ClientResolver,
 }
@@ -30,8 +31,18 @@ struct PreparedKey {
 }
 
 impl OidcService {
+    #[cfg(test)]
     pub fn new(issuer: &str, persistence: PersistenceService) -> Self {
+        Self::with_algorithm(issuer, persistence, Default::default())
+    }
+
+    pub fn with_algorithm(
+        issuer: &str,
+        persistence: PersistenceService,
+        algorithm: crate::config::TokenSigningAlgorithm,
+    ) -> Self {
         Self {
+            algorithm,
             tokens: TokenIssuer::new(issuer),
             persistence,
             clients: crate::client_metadata::ClientResolver::default(),
@@ -39,7 +50,9 @@ impl OidcService {
     }
 
     pub fn configuration(&self) -> OpenidConfiguration {
-        OpenidConfiguration::new(self.issuer())
+        let mut configuration = OpenidConfiguration::new(self.issuer());
+        configuration.id_token_signing_alg_values_supported = vec![self.algorithm.as_str().into()];
+        configuration
     }
 
     pub fn issuer_basename(&self) -> &str {
@@ -83,7 +96,7 @@ impl OidcService {
         self.reconcile_keys(now).await?;
         let key = self
             .persistence
-            .fetch_signing_key_for_time(now)
+            .fetch_signing_key_for_time(now, self.algorithm.as_str())
             .await?
             .ok_or_else(|| IdentityError::Logic("No active signing key".into()))?;
         let subject = identity.id()?;
@@ -135,7 +148,7 @@ impl OidcService {
         self.reconcile_keys(now).await?;
         let signing_key = self
             .persistence
-            .fetch_signing_key_for_time(now)
+            .fetch_signing_key_for_time(now, self.algorithm.as_str())
             .await?
             .ok_or_else(|| {
                 IdentityError::Logic(
@@ -172,14 +185,19 @@ impl OidcService {
         &self,
         active_from: DateTime<Utc>,
     ) -> Result<JwkKey, IdentityError> {
-        if let Some(existing) = self.persistence.fetch_jwk_key_by_slot(active_from).await? {
+        if let Some(existing) = self
+            .persistence
+            .fetch_jwk_key_by_slot(active_from, self.algorithm.as_str())
+            .await?
+        {
             return Ok(existing);
         }
 
-        let prepared = prepare_key()?;
+        let prepared = prepare_key(self.algorithm)?;
         match self
             .persistence
             .create_jwk_key(
+                self.algorithm.as_str(),
                 &prepared.kid,
                 &prepared.private_key_der,
                 active_from,
@@ -191,7 +209,7 @@ impl OidcService {
             Ok(created) => Ok(created),
             Err(err) if self.persistence.is_duplicate_jwk_key_error(&err) => self
                 .persistence
-                .fetch_jwk_key_by_slot(active_from)
+                .fetch_jwk_key_by_slot(active_from, self.algorithm.as_str())
                 .await?
                 .ok_or_else(|| {
                     IdentityError::Logic(
@@ -236,11 +254,16 @@ impl FromRef<AppState> for OidcService {
     }
 }
 
-fn prepare_key() -> Result<PreparedKey, anyhow::Error> {
-    let signing_key = SigningKey::generate();
-    let der = signing_key
-        .to_pkcs8_der()
-        .context("Could not encode OIDC signing key to PKCS8")?;
+fn prepare_key(
+    algorithm: crate::config::TokenSigningAlgorithm,
+) -> Result<PreparedKey, anyhow::Error> {
+    let der = match algorithm {
+        crate::config::TokenSigningAlgorithm::ES256 => SigningKey::generate().to_pkcs8_der(),
+        crate::config::TokenSigningAlgorithm::ES384 => {
+            p384::ecdsa::SigningKey::generate().to_pkcs8_der()
+        }
+    }
+    .context("Could not encode OIDC signing key to PKCS8")?;
     Ok(PreparedKey {
         kid: crate::util::Token::random().base64(),
         private_key_der: der.as_bytes().to_vec(),
@@ -263,6 +286,51 @@ mod tests {
     use base64::Engine;
     use chrono::{Duration, TimeZone, Utc};
     use jsonwebtoken::decode_header;
+
+    #[tokio::test]
+    async fn algorithm_change_keeps_previous_tokens_verifiable() -> Result<()> {
+        use crate::config::TokenSigningAlgorithm;
+        let persistence = PersistenceService::new(mem_db().await?);
+        let now = Utc::now();
+        let mut tokens = Vec::new();
+        for algorithm in [TokenSigningAlgorithm::ES256, TokenSigningAlgorithm::ES384] {
+            let oidc = OidcService::with_algorithm(
+                "http://localhost:8080",
+                persistence.clone(),
+                algorithm,
+            );
+            assert_eq!(
+                oidc.configuration().id_token_signing_alg_values_supported,
+                [algorithm.as_str()]
+            );
+            let token = oidc
+                .mint_id_token_for_time("alice", "client", None, "alice@example.com", None, now)
+                .await?;
+            assert_eq!(
+                format!("{:?}", decode_header(&token)?.alg),
+                algorithm.as_str()
+            );
+            tokens.push(token);
+        }
+        let oidc = OidcService::new("http://localhost:8080", persistence);
+        let jwks = oidc.jwks_for_time(now).await?;
+        assert_eq!(jwks.keys.len(), 4);
+        for token in tokens {
+            let header = decode_header(&token)?;
+            let key = jwks
+                .keys
+                .iter()
+                .find(|key| Some(&key.kid) == header.kid.as_ref())
+                .unwrap();
+            let jwk = serde_json::from_value(serde_json::to_value(key)?)?;
+            let decoding = jsonwebtoken::DecodingKey::from_jwk(&jwk)?;
+            let mut validation = jsonwebtoken::Validation::new(header.alg);
+            validation.set_audience(&["client"]);
+            validation.set_issuer(&["http://localhost:8080"]);
+            jsonwebtoken::decode::<serde_json::Value>(&token, &decoding, &validation)?;
+        }
+        Ok(())
+    }
 
     #[tokio::test]
     async fn mint_id_token_produces_jwt() -> Result<()> {

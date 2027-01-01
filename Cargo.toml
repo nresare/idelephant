@@ -45,6 +45,8 @@ lettre = { version = "0.11", features = ["native-tls", "webpki-roots", "tokio1",
 handlebars = "6.4"
 url = "2.5"
 p256 = { workspace = true, features = ["pkcs8", "pem"] }
+p384 = { version = "0.14", features = ["getrandom", "pkcs8"] }
+jsonwebtoken = { version = "12", features = ["rust_crypto"] }
 zqlu = { workspace = true }
 bytes = "1.11"
 

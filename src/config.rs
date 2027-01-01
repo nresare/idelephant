@@ -5,6 +5,8 @@ use std::path::Path;
 #[derive(Deserialize)]
 pub struct Config {
     pub origin: String,
+    #[serde(default)]
+    pub token_signing_algorithm: TokenSigningAlgorithm,
     #[serde(
         default = "default_session_timeout",
         deserialize_with = "deserialize_login_duration"
@@ -118,6 +120,23 @@ where
     time::Duration::try_from(duration).map_err(serde::de::Error::custom)
 }
 
+/// Algorithms supported for issued ID and access tokens.
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+pub enum TokenSigningAlgorithm {
+    ES256,
+    #[default]
+    ES384,
+}
+
+impl TokenSigningAlgorithm {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::ES256 => "ES256",
+            Self::ES384 => "ES384",
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::Config;
@@ -134,6 +153,23 @@ sender_email = "test@example.com"
 uri = "ws://localhost:8000"
 "#
         ))
+    }
+
+    #[test]
+    fn token_algorithm_configuration() {
+        use super::TokenSigningAlgorithm::*;
+        assert_eq!(parse("").unwrap().token_signing_algorithm, ES384);
+        for (name, expected) in [("ES256", ES256), ("ES384", ES384)] {
+            assert_eq!(
+                parse(&format!("token_signing_algorithm = {name:?}"))
+                    .unwrap()
+                    .token_signing_algorithm,
+                expected
+            );
+        }
+        for name in ["none", "HS256", "ES512", "es384"] {
+            assert!(parse(&format!("token_signing_algorithm = {name:?}")).is_err());
+        }
     }
 
     #[test]

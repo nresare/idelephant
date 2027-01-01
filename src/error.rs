@@ -97,8 +97,8 @@ impl From<surrealdb::Error> for IdentityError {
     }
 }
 
-impl From<authzoo_oauth::token::TokenError> for IdentityError {
-    fn from(error: authzoo_oauth::token::TokenError) -> Self {
+impl From<crate::token::TokenError> for IdentityError {
+    fn from(error: crate::token::TokenError) -> Self {
         Self::Anyhow(error.into())
     }
 }

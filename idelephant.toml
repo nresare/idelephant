@@ -4,6 +4,9 @@ root_key = "zq.luDCkyil5qf1qCJwm5lnSe97x5mROvXUMfwpOASJ0MgalZTIj"
 
 origin = "http://localhost:8080"
 
+# Algorithm for issued ID and access tokens: ES384 (default) or ES256.
+#token_signing_algorithm = "ES384"
+
 # Login session inactivity timeout.
 session_timeout = "5d"
 
