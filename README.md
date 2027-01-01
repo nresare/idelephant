@@ -231,13 +231,19 @@ request that omits scopes defaults to `email`. Custom API scopes are not current
 supported. The MCP server applies its own permissions using the authenticated
 user's identity.
 
-Access tokens are ES256-signed JWTs with `typ: at+jwt`, a signing-key `kid`, and
+ID tokens and access tokens use ES384 by default. Set the top-level TOML option
+`token_signing_algorithm = "ES256"` to use ES256 instead. Other values are rejected.
+Changing the algorithm creates new signing keys; previous public keys remain in
+the JWKS until their existing retention period ends. Restart all instances with
+the same setting when changing algorithms.
+
+Access tokens are signed JWTs with `typ: at+jwt`, a signing-key `kid`, and
 claims `iss`, `sub`, `aud`, `client_id`, `iat`, `exp`, `jti`, and `scope`. Email and
 groups are included only with their corresponding scopes. Use `sub` as the stable
 account identifier; email can change. Keys are published at `/jwks.json`.
 
 The MCP server must verify the signature using the discovered JWKS, allow only
-ES256, require `typ: at+jwt`, check expiry, require the configured issuer, and
+the configured signing algorithm, require `typ: at+jwt`, check expiry, require the configured issuer, and
 require its own exact resource identifier as the audience. Reject ID tokens and
 tokens addressed to other MCP servers. Do not merely decode the JWT. Locally
 validated JWTs remain usable until their one-hour expiry even after server-side

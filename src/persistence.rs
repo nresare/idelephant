@@ -235,6 +235,7 @@ pub struct ConsentGrant {
 #[derive(Serialize, Deserialize, Debug, PartialOrd, PartialEq, Clone, SurrealValue)]
 pub struct JwkKey {
     pub kid: String,
+    pub algorithm: String,
     pub private_key_der: Bytes,
     pub active_from: DateTime<Utc>,
     pub retire_after: DateTime<Utc>,
@@ -244,6 +245,7 @@ pub struct JwkKey {
 
 #[derive(Serialize, SurrealValue)]
 struct NewJwkKey {
+    algorithm: String,
     kid: String,
     private_key_der: Bytes,
     active_from: DateTime<Utc>,
@@ -274,7 +276,7 @@ fn is_duplicate_email_error(err: &surrealdb::Error) -> bool {
 
 fn is_duplicate_jwk_slot_error(err: &surrealdb::Error) -> bool {
     err.message()
-        .contains("Database index `jwkKeyActiveFrom` already contains")
+        .contains("Database index `jwkKeySlotAlgorithm` already contains")
 }
 
 pub async fn make_db(
@@ -320,7 +322,9 @@ async fn setup_db(db: &Surreal<Any>) -> anyhow::Result<()> {
          REMOVE INDEX IF EXISTS consentGrantBySubjectClient ON consent_grant;
          DEFINE INDEX IF NOT EXISTS consentGrantBySubjectClientResource ON consent_grant FIELDS subject_id, client_id, resource UNIQUE;
          DEFINE INDEX IF NOT EXISTS jwkKeyKid ON jwk_key FIELDS kid UNIQUE;
-         DEFINE INDEX IF NOT EXISTS jwkKeyActiveFrom ON jwk_key FIELDS active_from UNIQUE;
+         UPDATE jwk_key SET algorithm = 'ES256' WHERE algorithm = NONE;
+         REMOVE INDEX IF EXISTS jwkKeyActiveFrom ON jwk_key;
+         DEFINE INDEX IF NOT EXISTS jwkKeySlotAlgorithm ON jwk_key FIELDS active_from, algorithm UNIQUE;
          DEFINE TABLE IF NOT EXISTS sessions;
          DEFINE TABLE IF NOT EXISTS passkey_registration;"
 
@@ -598,6 +602,7 @@ impl PersistenceService {
 
     pub async fn create_jwk_key(
         &self,
+        algorithm: &str,
         kid: &str,
         private_key_der: &[u8],
         active_from: DateTime<Utc>,
@@ -608,6 +613,7 @@ impl PersistenceService {
             .db
             .create("jwk_key")
             .content(NewJwkKey {
+                algorithm: algorithm.to_owned(),
                 kid: kid.to_string(),
                 private_key_der: private_key_der.to_vec().into(),
                 active_from,
@@ -621,11 +627,13 @@ impl PersistenceService {
     pub async fn fetch_jwk_key_by_slot(
         &self,
         active_from: DateTime<Utc>,
+        algorithm: &str,
     ) -> Result<Option<JwkKey>, IdentityError> {
         let mut result = self
             .db
-            .query("SELECT * FROM jwk_key WHERE active_from = $active_from LIMIT 1")
+            .query("SELECT * FROM jwk_key WHERE active_from = $active_from AND algorithm = $algorithm LIMIT 1")
             .bind(("active_from", active_from))
+            .bind(("algorithm", algorithm.to_owned()))
             .await?;
         Ok(result.take(0)?)
     }
@@ -633,16 +641,18 @@ impl PersistenceService {
     pub async fn fetch_signing_key_for_time(
         &self,
         now: DateTime<Utc>,
+        algorithm: &str,
     ) -> Result<Option<JwkKey>, IdentityError> {
         let mut result = self
             .db
             .query(
                 "SELECT * FROM jwk_key
-                 WHERE active_from <= $now AND retire_after > $now
+                 WHERE active_from <= $now AND retire_after > $now AND algorithm = $algorithm
                  ORDER BY active_from DESC
                  LIMIT 1",
             )
             .bind(("now", now))
+            .bind(("algorithm", algorithm.to_owned()))
             .await?;
         Ok(result.take(0)?)
     }
@@ -1253,6 +1263,39 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn legacy_signing_keys_migrate_without_replacement() -> Result<()> {
+        let db = mem_db().await?;
+        let ps = PersistenceService::new(db.clone());
+        let now = Utc::now();
+        ps.create_jwk_key(
+            "ES256",
+            "legacy",
+            b"legacy-key",
+            now,
+            now + Duration::hours(9),
+            now,
+        )
+        .await?;
+        db.query("REMOVE INDEX jwkKeySlotAlgorithm ON jwk_key; UPDATE jwk_key UNSET algorithm; DEFINE INDEX jwkKeyActiveFrom ON jwk_key FIELDS active_from UNIQUE;").await?.check()?;
+        super::setup_db(&db).await?;
+        super::setup_db(&db).await?;
+        let legacy = ps.fetch_jwk_key_by_slot(now, "ES256").await?.unwrap();
+        assert_eq!(legacy.kid, "legacy");
+        assert_eq!(legacy.private_key_der.as_ref(), b"legacy-key");
+        ps.create_jwk_key(
+            "ES384",
+            "new",
+            b"new-key",
+            now,
+            now + Duration::hours(9),
+            now,
+        )
+        .await?;
+        assert_eq!(ps.list_jwks_keys(now).await?.len(), 2);
+        Ok(())
+    }
+
+    #[tokio::test]
     async fn test_persist_and_fetch_jwk_key_by_slot() -> Result<()> {
         let db = mem_db().await?;
         let ps = PersistenceService::new(db);
@@ -1262,6 +1305,7 @@ mod tests {
 
         let created = ps
             .create_jwk_key(
+                "ES256",
                 "kid-1",
                 b"private-key",
                 active_from,
@@ -1269,7 +1313,10 @@ mod tests {
                 created_at,
             )
             .await?;
-        let fetched = ps.fetch_jwk_key_by_slot(active_from).await?.unwrap();
+        let fetched = ps
+            .fetch_jwk_key_by_slot(active_from, "ES256")
+            .await?
+            .unwrap();
         assert_eq!(created.kid, "kid-1");
         assert_eq!(fetched.kid, "kid-1");
         assert_eq!(fetched.private_key_der.as_ref(), b"private-key");
@@ -1285,10 +1332,24 @@ mod tests {
         let active_from = Utc.with_ymd_and_hms(2026, 4, 12, 8, 0, 0).unwrap();
         let retire_after = active_from + Duration::hours(9);
 
-        ps.create_jwk_key("kid-1", b"key-1", active_from, retire_after, active_from)
-            .await?;
+        ps.create_jwk_key(
+            "ES256",
+            "kid-1",
+            b"key-1",
+            active_from,
+            retire_after,
+            active_from,
+        )
+        .await?;
         let err = ps
-            .create_jwk_key("kid-2", b"key-2", active_from, retire_after, active_from)
+            .create_jwk_key(
+                "ES256",
+                "kid-2",
+                b"key-2",
+                active_from,
+                retire_after,
+                active_from,
+            )
             .await
             .unwrap_err();
         assert!(ps.is_duplicate_jwk_key_error(&err));
@@ -1303,6 +1364,7 @@ mod tests {
         let current = Utc.with_ymd_and_hms(2026, 4, 12, 8, 0, 0).unwrap();
         let next = Utc.with_ymd_and_hms(2026, 4, 12, 16, 0, 0).unwrap();
         ps.create_jwk_key(
+            "ES256",
             "kid-retired",
             b"retired",
             retired,
@@ -1311,6 +1373,7 @@ mod tests {
         )
         .await?;
         ps.create_jwk_key(
+            "ES256",
             "kid-current",
             b"current",
             current,
@@ -1318,8 +1381,15 @@ mod tests {
             current,
         )
         .await?;
-        ps.create_jwk_key("kid-next", b"next", next, next + Duration::hours(9), next)
-            .await?;
+        ps.create_jwk_key(
+            "ES256",
+            "kid-next",
+            b"next",
+            next,
+            next + Duration::hours(9),
+            next,
+        )
+        .await?;
 
         let now = Utc.with_ymd_and_hms(2026, 4, 12, 8, 30, 0).unwrap();
         let visible = ps.list_jwks_keys(now).await?;
@@ -1328,7 +1398,7 @@ mod tests {
         assert_eq!(visible[1].kid, "kid-next");
 
         ps.delete_expired_jwk_keys(now).await?;
-        assert!(ps.fetch_jwk_key_by_slot(retired).await?.is_none());
+        assert!(ps.fetch_jwk_key_by_slot(retired, "ES256").await?.is_none());
         Ok(())
     }
 

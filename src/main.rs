@@ -13,6 +13,7 @@ mod passkeys;
 mod persistence;
 mod register;
 mod root_setup;
+mod token;
 use authzoo_server::shutdown;
 mod telemetry;
 mod tls;
@@ -299,7 +300,11 @@ async fn build_app_state(
         .map_err(|e| Fatal::AdminKey(e.into()))?;
 
     let templates = Arc::new(Templates::new()?);
-    let oidc = Arc::new(OidcService::new(&config.origin, ps.as_ref().clone()));
+    let oidc = Arc::new(OidcService::with_algorithm(
+        &config.origin,
+        ps.as_ref().clone(),
+        config.token_signing_algorithm,
+    ));
 
     let state = AppState {
         ps,
